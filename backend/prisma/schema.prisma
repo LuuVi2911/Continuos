@@ -1,0 +1,136 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ChunkType {
+  summary
+  detail
+}
+
+enum IngestionRunStatus {
+  running
+  completed
+  failed
+}
+
+enum CourseDomainLabel {
+  ENGINEERING
+  BUSINESS
+  HEALTHCARE
+  IT_DIGITAL
+  EDUCATION
+  ARTS_DESIGN
+  SOCIAL_SERVICES
+  LANGUAGE_COMMUNICATION
+  NATURAL_SCIENCE
+  OTHER
+}
+
+model Course {
+  id           String        @id @default(cuid())
+  sourceUrl    String        @unique
+  title        String
+  institution  String
+  category     String?
+  domainLabel  CourseDomainLabel?
+  language     String?
+  fieldOfStudy String?
+  level        String?
+  deliveryMode String?
+  courseCode   String?
+  ectsText     String?
+  ectsNumeric  Float?
+  contactDetail String?
+  price        String?
+  dates        Json?
+  description  Json?
+  childLinks   Json?
+  sourceMeta   Json?
+  rawPayload   Json
+  chunks       CourseChunk[]
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+
+  @@index([institution])
+  @@index([category])
+  @@index([domainLabel])
+  @@index([language])
+  @@index([ectsNumeric])
+}
+
+model CourseChunk {
+  id         String    @id @default(cuid())
+  courseId   String
+  course     Course    @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  chunkType  ChunkType
+  chunkIndex Int
+  chunkKey   String
+  module     String?
+  difficulty String?
+  text       String
+  tokenCount Int
+  charCount  Int
+  embedding  Unsupported("vector(768)")
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@unique([courseId, chunkType, chunkIndex])
+  @@unique([chunkKey])
+  @@index([courseId, chunkType])
+  @@index([module])
+  @@index([difficulty])
+}
+
+model OrganizationBrief {
+  id            String   @id @default(cuid())
+  organization  String   @unique
+  summary       String
+  keyThemes     Json?
+  languageStats Json?
+  categoryStats Json?
+  ectsStats     Json?
+  sampleSize    Int
+  sourceVersion String?
+  generatedAt   DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([organization])
+}
+
+model ThemeBrief {
+  id            String   @id @default(cuid())
+  theme         String   @unique
+  summary       String
+  keyPatterns   Json?
+  organizationStats Json?
+  languageStats Json?
+  ectsStats     Json?
+  sampleSize    Int
+  sourceVersion String?
+  generatedAt   DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([theme])
+}
+
+model IngestionRun {
+  id              String            @id @default(cuid())
+  status          IngestionRunStatus
+  sourceVersion   String?
+  recordsRead     Int               @default(0)
+  coursesUpserted Int               @default(0)
+  chunksUpserted  Int               @default(0)
+  orgBriefsUpserted Int             @default(0)
+  themeBriefsUpserted Int           @default(0)
+  errors          Json?
+  startedAt       DateTime
+  endedAt         DateTime?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+}
